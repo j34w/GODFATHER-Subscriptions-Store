@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>متجر الاشتراكات - Store</title>
+    <!-- خط تجوال العربي -->
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;900&display=swap" rel="stylesheet">
+    
+    <!-- مكتبات Firebase -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+
+    <style>
+        :root {
+            --bg-color: #0f0f0f;
+            --card-bg: #1a1a1a;
+            --gold-primary: #D4AF37;
+            --gold-light: #F3E5AB;
+            --gold-dark: #aa8c2c;
+            --text-color: #ffffff;
+            --text-muted: #b3b3b3;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Tajawal', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            overflow-x: hidden;
+            padding-bottom: 50px;
+        }
+
+        /* الشريط المتحرك */
+        .ticker-wrap {
+            width: 100%;
+            background: linear-gradient(90deg, var(--gold-dark), var(--gold-primary), var(--gold-light), var(--gold-primary), var(--gold-dark));
+            color: #000;
+            font-weight: bold;
+            padding: 10px 0;
+            overflow: hidden;
+            white-space: nowrap;
+            box-shadow: 0 2px 10px rgba(212, 175, 55, 0.3);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .ticker {
+            display: inline-block;
+            animation: ticker 20s linear infinite;
+        }
+
+        .ticker-item {
+            display: inline-block;
+            padding: 0 30px;
+            font-size: 1.05rem;
+        }
+
+        .ticker-item a {
+            color: #000;
+            text-decoration: underline;
+            margin-right: 5px;
+        }
+
+        @keyframes ticker {
+            0% { transform: translate3d(100%, 0, 0); }
+            100% { transform: translate3d(-100%, 0, 0); }
+        }
+
+        /* الهيدر والعنوان */
+        header {
+            text-align: center;
+            padding: 40px 20px 20px;
+        }
+
+        .logo-icon {
+            width: 90px;
+            height: 90px;
+            background: linear-gradient(135deg, var(--gold-primary), var(--gold-dark));
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 15px;
+            font-size: 2.2rem;
+            color: #000;
+            box-shadow: 0 0 20px rgba(212, 175, 55, 0.5);
+            border: 2px solid var(--gold-light);
+        }
+
+        h1 {
+            color: var(--gold-primary);
+            font-size: 2.2rem;
+            margin-bottom: 10px;
+            text-shadow: 0 0 8px rgba(212, 175, 55, 0.3);
+        }
+
+        .social-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .btn-social {
+            background: transparent;
+            border: 2px solid var(--gold-primary);
+            color: var(--gold-primary);
+            padding: 10px 20px;
+            border-radius: 25px;
+            text-decoration: none;
+            font-weight: bold;
+            transition: 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-social:hover {
+            background: var(--gold-primary);
+            color: #000;
+            box-shadow: 0 0 15px rgba(212, 175, 55, 0.6);
+        }
+
+        /* شبكة المنتجات */
+        .container {
+            max-width: 1200px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+
+        .products-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 25px;
+        }
+
+        .product-card {
+            background-color: var(--card-bg);
+            border: 1px solid rgba(212, 175, 55, 0.2);
+            border-radius: 15px;
+            overflow: hidden;
+            text-align: center;
+            padding: 20px;
+            transition: transform 0.3s, box-shadow 0.3s;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .product-card:hover {
+            transform: translateY(-7px);
+            border-color: var(--gold-primary);
+            box-shadow: 0 5px 20px rgba(212, 175, 55, 0.3);
+        }
+
+        .product-img {
+            width: 100%;
+            height: 180px;
+            object-fit: cover;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            border: 1px solid #333;
+        }
+
+        .product-title {
+            font-size: 1.3rem;
+            color: var(--gold-light);
+            margin-bottom: 10px;
+        }
+
+        .product-price-range {
+            color: var(--gold-primary);
+            font-size: 1.1rem;
+            font-weight: bold;
+        }
+
+        .badge-count {
+            background: var(--gold-primary);
+            color: #000;
+            font-size: 0.8rem;
+            padding: 3px 8px;
+            border-radius: 10px;
+            margin-top: 8px;
+            display: inline-block;
+            font-weight: bold;
+        }
+
+        /* النوافذ المنبثقة (Modal) */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(5px);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .modal-content {
+            background-color: #141414;
+            border: 2px solid var(--gold-primary);
+            border-radius: 20px;
+            max-width: 500px;
+            width: 100%;
+            padding: 25px;
+            position: relative;
+            box-shadow: 0 0 30px rgba(212, 175, 55, 0.4);
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            font-size: 1.8rem;
+            color: var(--gold-primary);
+            cursor: pointer;
+            line-height: 1;
+        }
+
+        .plan-selector {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin: 15px 0;
+        }
+
+        .plan-option {
+            background: #222;
+            border: 1px solid #444;
+            padding: 12px;
+            border-radius: 10px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: 0.2s;
+        }
+
+        .plan-option.selected, .plan-option:hover {
+            border-color: var(--gold-primary);
+            background: rgba(212, 175, 55, 0.15);
+        }
+
+        .plan-details {
+            background: #1a1a1a;
+            border: 1px dashed var(--gold-primary);
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 15px;
+        }
+
+        .buy-btn {
+            display: block;
+            width: 100%;
+            background: linear-gradient(135deg, var(--gold-primary), var(--gold-dark));
+            color: #000;
+            text-align: center;
+            padding: 14px;
+            border-radius: 10px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            text-decoration: none;
+            margin-top: 20px;
+            transition: 0.3s;
+            border: none;
+            cursor: pointer;
+        }
+
+        .buy-btn:hover {
+            box-shadow: 0 0 15px rgba(212, 175, 55, 0.8);
+            transform: scale(1.02);
+        }
+
+        /* لوحة التحكم والتحكم */
+        .form-group {
+            margin-bottom: 15px;
+            text-align: right;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: var(--gold-light);
+        }
+
+        .form-group input, .form-group textarea, .form-group select {
+            width: 100%;
+            padding: 10px;
+            background: #222;
+            border: 1px solid #444;
+            color: #fff;
+            border-radius: 8px;
+        }
+
+        .form-group input:focus, .form-group textarea:focus {
+            border-color: var(--gold-primary);
+            outline: none;
+        }
+
+        .plan-input-box {
+            background: #1e1e1e;
+            border: 1px solid var(--gold-dark);
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            position: relative;
+        }
+
+        .remove-plan-btn {
+            background: #ff4d4d;
+            color: #fff;
+            border: none;
+            padding: 2px 8px;
+            border-radius: 5px;
+            cursor: pointer;
+            float: left;
+            font-size: 0.8rem;
+        }
+
+        .btn-add-plan {
+            background: transparent;
+            border: 1px dashed var(--gold-primary);
+            color: var(--gold-primary);
+            width: 100%;
+            padding: 8px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-bottom: 15px;
+        }
+
+        .admin-item-list {
+            margin-top: 20px;
+            border-top: 1px solid #333;
+            padding-top: 15px;
+        }
+
+        .admin-item-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #222;
+            padding: 10px;
+            margin-bottom: 8px;
+            border-radius: 8px;
+        }
+
+        .admin-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-edit {
+            background: #D4AF37;
+            color: #000;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .btn-delete {
+            background: #ff4d4d;
+            color: #fff;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 50px;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            position: relative;
+        }
+
+        .hidden-admin-btn {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            background-color: var(--gold-primary);
+            opacity: 0.15;
+            border-radius: 50%;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: opacity 0.3s;
+        }
+
+        .hidden-admin-btn:hover {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- الشريط المتحرك -->
+    <div class="ticker-wrap">
+        <div class="ticker">
+            <div class="ticker-item">تابعنا على إنستغرام: <a href="https://instagram.com/thegoodfather211" target="_blank">@thegoodfather211</a></div>
+            <div class="ticker-item">|</div>
+            <div class="ticker-item">تابعنا على تيك توك: <a href="https://www.tiktok.com/@thegodfather2110" target="_blank">@thegodfather2110</a></div>
+            <div class="ticker-item">|</div>
+            <div class="ticker-item">أفضل الاشتراكات بأفضل الأسعار بالدينار العراقي!</div>
+        </div>
+    </div>
+
+    <!-- الهيدر -->
+    <header>
+        <div class="logo-icon">👑</div>
+        <h1>متجر GODFATHER للاشتراكات</h1>
+        <p style="color: var(--text-muted);">اختر اشتراكك المفصل واستلم التفعيل فوراً</p>
+        
+        <div class="social-buttons">
+            <a href="https://instagram.com/thegoodfather211" target="_blank" class="btn-social">
+                <span>حساب الانستغرام</span>
+            </a>
+            <a href="https://www.tiktok.com/@thegodfather2110" target="_blank" class="btn-social">
+                <span>حساب التيك توك</span>
+            </a>
+        </div>
+    </header>
+
+    <!-- شبكة المنتجات -->
+    <div class="container">
+        <div class="products-grid" id="productsGrid">
+            <p style="text-align:center; grid-column: 1/-1; color: var(--gold-light);">جاري تحميل المنتجات...</p>
+        </div>
+    </div>
+
+    <!-- نافذة التفاصيل للزبون -->
+    <div class="modal" id="productModal">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeModal('productModal')">&times;</span>
+            <img id="modalImg" src="" class="product-img" style="height: 200px;">
+            <h2 id="modalTitle" style="color: var(--gold-primary); margin-bottom: 10px;"></h2>
+            
+            <p style="color: var(--text-muted); font-size: 0.9rem;">اختر نوع الاشتراك المطلوب:</p>
+            <div class="plan-selector" id="plansContainer"></div>
+
+            <div class="plan-details" id="planDetailsBox">
+                <p><strong>مدة الاشتراك:</strong> <span id="modalDuration" style="color: var(--gold-light);"></span></p>
+                <p><strong>السعر:</strong> <span id="modalPrice" style="color: var(--gold-primary); font-weight: bold; font-size: 1.2rem;"></span> د.ع</p>
+                <p style="margin-top: 8px;"><strong>المميزات:</strong></p>
+                <p id="modalFeatures" style="white-space: pre-line; color: var(--text-muted); font-size: 0.95rem; margin-top: 5px;"></p>
+            </div>
+
+            <button class="buy-btn" id="buyNowBtn">شراء الآن عبر إنستغرام</button>
+        </div>
+    </div>
+
+    <!-- نافذة دخول الأدمن -->
+    <div class="modal" id="loginModal">
+        <div class="modal-content" style="max-width: 350px; text-align: center;">
+            <span class="close-btn" onclick="closeModal('loginModal')">&times;</span>
+            <h3 style="color: var(--gold-primary); margin-bottom: 15px;">دخول لوحة الإدارة</h3>
+            <div class="form-group">
+                <input type="password" id="adminPasswordInput" placeholder="أدخل كلمة السر">
+            </div>
+            <button class="buy-btn" onclick="verifyPassword()">دخول</button>
+        </div>
+    </div>
+
+    <!-- نافذة لوحة التحكم (إضافة وتعديل) -->
+    <div class="modal" id="adminModal">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeModal('adminModal')">&times;</span>
+            <h2 id="adminFormTitle" style="color: var(--gold-primary); margin-bottom: 15px;">إضافة منتج جديد</h2>
+            
+            <form id="productForm">
+                <input type="hidden" id="editProductId">
+                
+                <div class="form-group">
+                    <label>اسم التطبيق / المنتج:</label>
+                    <input type="text" id="prodTitle" required placeholder="مثال: نتفلكس Netflix">
+                </div>
+
+                <div class="form-group">
+                    <label>رابط الصورة:</label>
+                    <input type="url" id="prodImg" required placeholder="https://example.com/image.jpg">
+                </div>
+
+                <h4 style="color: var(--gold-light); margin: 15px 0 10px;">أنواع الاشتراكات لهذا المنتج:</h4>
+                <div id="plansInputsContainer"></div>
+                <button type="button" class="btn-add-plan" onclick="addPlanInputField()">+ إضافة نوع اشتراك آخر</button>
+
+                <button type="submit" class="buy-btn" style="margin-top: 10px;">حفظ المنتج في قاعدة البيانات</button>
+            </form>
+
+            <div class="admin-item-list">
+                <h4 style="color: var(--gold-light); margin-bottom: 10px;">المنتجات المضافة مسبقاً:</h4>
+                <div id="adminProductsList"></div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <p>جميع الحقوق محفوظة &copy; 2026 - متجر GODFATHER</p>
+        <div class="hidden-admin-btn" title="خاص بالمالك" onclick="openLoginModal()"></div>
+    </footer>
+
+    <script>
+        // --- بيانات مشروعك من الصورة ---
+        const firebaseConfig = {
+            apiKey: "AIzaSyDZJC98gUvSn4bqScI06T1H_XWzMcQ4V3E",
+            authDomain: "thegodfather-7fa10.firebaseapp.com",
+            databaseURL: "https://thegodfather-7fa10-default-rtdb.firebaseio.com",
+            projectId: "thegodfather-7fa10",
+            storageBucket: "thegodfather-7fa10.firebasestorage.app",
+            messagingSenderId: "1032011965334",
+            appId: "1:1032011965334:web:5b3824e9bdc2185c9633b7",
+            measurementId: "G-RTV41T6E1C"
+        };
+
+        // تهيئة Firebase
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+        const productsRef = db.ref('products');
+
+        let products = [];
+        let selectedProduct = null;
+        let selectedPlanIndex = 0;
+
+        // جلب المنتجات المباشر واللحظي
+        productsRef.on('value', (snapshot) => {
+            const data = snapshot.val();
+            products = [];
+            if (data) {
+                Object.keys(data).forEach(key => {
+                    products.push({ id: key, ...data[key] });
+                });
+            }
+            renderProducts();
+            if (document.getElementById('adminModal').style.display === 'flex') {
+                renderAdminProductsList();
+            }
+        });
+
+        // عرض المنتجات للزبائن
+        function renderProducts() {
+            const grid = document.getElementById('productsGrid');
+            grid.innerHTML = '';
+
+            if (products.length === 0) {
+                grid.innerHTML = '<p style="text-align:center; grid-column: 1/-1; color: var(--text-muted);">لا توجد منتجات حالياً. أضف منتجاتك من الزر المخفي.</p>';
+                return;
+            }
+
+            products.forEach(p => {
+                if (!p.plans || p.plans.length === 0) return;
+                const prices = p.plans.map(plan => parseInt(plan.price) || 0);
+                const minPrice = Math.min(...prices).toLocaleString('ar-IQ');
+
+                const card = document.createElement('div');
+                card.className = 'product-card';
+                card.onclick = () => openProductModal(p.id);
+                card.innerHTML = `
+                    <img src="${p.img}" class="product-img" alt="${p.title}" onerror="this.src='https://via.placeholder.com/300x180?text=No+Image'">
+                    <div class="product-title">${p.title}</div>
+                    <div class="product-price-range">يبدأ من ${minPrice} د.ع</div>
+                    <div class="badge-count">${p.plans.length} أنواع اشتراك متوفرة</div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        // تفاصيل المنتج للزبون
+        function openProductModal(productId) {
+            selectedProduct = products.find(p => p.id === productId);
+            if (!selectedProduct) return;
+
+            selectedPlanIndex = 0;
+            document.getElementById('modalTitle').innerText = selectedProduct.title;
+            document.getElementById('modalImg').src = selectedProduct.img;
+
+            const plansContainer = document.getElementById('plansContainer');
+            plansContainer.innerHTML = '';
+
+            selectedProduct.plans.forEach((plan, idx) => {
+                const opt = document.createElement('div');
+                opt.className = `plan-option ${idx === 0 ? 'selected' : ''}`;
+                opt.onclick = (e) => {
+                    e.stopPropagation();
+                    selectPlan(idx);
+                };
+                opt.innerHTML = `
+                    <span><strong>${plan.name}</strong> (${plan.duration})</span>
+                    <span style="color: var(--gold-primary); font-weight:bold;">${(parseInt(plan.price) || 0).toLocaleString('ar-IQ')} د.ع</span>
+                `;
+                plansContainer.appendChild(opt);
+            });
+
+            updatePlanDetails();
+            document.getElementById('productModal').style.display = 'flex';
+        }
+
+        function selectPlan(index) {
+            selectedPlanIndex = index;
+            const options = document.querySelectorAll('.plan-option');
+            options.forEach((opt, i) => {
+                opt.classList.toggle('selected', i === index);
+            });
+            updatePlanDetails();
+        }
+
+        function updatePlanDetails() {
+            const plan = selectedProduct.plans[selectedPlanIndex];
+            document.getElementById('modalDuration').innerText = plan.duration;
+            document.getElementById('modalPrice').innerText = (parseInt(plan.price) || 0).toLocaleString('ar-IQ');
+            document.getElementById('modalFeatures').innerText = plan.features;
+
+            const buyBtn = document.getElementById('buyNowBtn');
+            buyBtn.onclick = () => {
+                window.open(`https://instagram.com/thegoodfather211`, '_blank');
+            };
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).style.display = 'none';
+        }
+
+        // تسجيل دخول الأدمن بالرمز
+        function openLoginModal() {
+            document.getElementById('adminPasswordInput').value = '';
+            document.getElementById('loginModal').style.display = 'flex';
+        }
+
+        function verifyPassword() {
+            const pwd = document.getElementById('adminPasswordInput').value;
+            if (pwd === 'yousif211') {
+                closeModal('loginModal');
+                openAdminPanel();
+            } else {
+                alert('كلمة السر غير صحيحة!');
+            }
+        }
+
+        function openAdminPanel() {
+            resetAdminForm();
+            renderAdminProductsList();
+            document.getElementById('adminModal').style.display = 'flex';
+        }
+
+        function resetAdminForm() {
+            document.getElementById('editProductId').value = '';
+            document.getElementById('prodTitle').value = '';
+            document.getElementById('prodImg').value = '';
+            document.getElementById('plansInputsContainer').innerHTML = '';
+            document.getElementById('adminFormTitle').innerText = 'إضافة منتج جديد';
+            addPlanInputField();
+        }
+
+        function addPlanInputField(name = '', duration = '', price = '', features = '') {
+            const container = document.getElementById('plansInputsContainer');
+            const box = document.createElement('div');
+            box.className = 'plan-input-box';
+            box.innerHTML = `
+                <button type="button" class="remove-plan-btn" onclick="this.parentElement.remove()">حذف النوع</button>
+                <div class="form-group" style="margin-top:15px;">
+                    <input type="text" class="plan-name" placeholder="اسم النوع (مثلاً: شهر واحد)" value="${name}" required>
+                </div>
+                <div style="display:flex; gap:10px;">
+                    <div class="form-group" style="flex:1;">
+                        <input type="text" class="plan-duration" placeholder="المدة (مثلاً: 30 يوم)" value="${duration}" required>
+                    </div>
+                    <div class="form-group" style="flex:1;">
+                        <input type="number" class="plan-price" placeholder="السعر بالدينار" value="${price}" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <textarea class="plan-features" rows="2" placeholder="المميزات" required>${features}</textarea>
+                </div>
+            `;
+            container.appendChild(box);
+        }
+
+        // حفظ/تعديل المنتجات مباشرة في Firebase
+        document.getElementById('productForm').onsubmit = function(e) {
+            e.preventDefault();
+            
+            const editId = document.getElementById('editProductId').value;
+            const title = document.getElementById('prodTitle').value;
+            const img = document.getElementById('prodImg').value;
+
+            const planBoxes = document.querySelectorAll('.plan-input-box');
+            if(planBoxes.length === 0) {
+                alert('يرجى إضافة نوع اشتراك واحد على الأقل!');
+                return;
+            }
+
+            const plans = [];
+            planBoxes.forEach(box => {
+                plans.push({
+                    name: box.querySelector('.plan-name').value,
+                    duration: box.querySelector('.plan-duration').value,
+                    price: box.querySelector('.plan-price').value,
+                    features: box.querySelector('.plan-features').value
+                });
+            });
+
+            const productData = { title, img, plans };
+
+            if (editId) {
+                db.ref('products/' + editId).update(productData, (err) => {
+                    if (!err) {
+                        alert('تم تعديل المنتج للجميع بنجاح!');
+                        resetAdminForm();
+                    }
+                });
+            } else {
+                db.ref('products').push(productData, (err) => {
+                    if (!err) {
+                        alert('تم إضافة المنتج وتحديثه لجميع الزبائن فوراً!');
+                        resetAdminForm();
+                    }
+                });
+            }
+        };
+
+        function renderAdminProductsList() {
+            const list = document.getElementById('adminProductsList');
+            list.innerHTML = '';
+
+            products.forEach(p => {
+                const row = document.createElement('div');
+                row.className = 'admin-item-row';
+                row.innerHTML = `
+                    <span><strong>${p.title}</strong> (${p.plans ? p.plans.length : 0} اشتراكات)</span>
+                    <div class="admin-actions">
+                        <button class="btn-edit" onclick="editProduct('${p.id}')">تعديل</button>
+                        <button class="btn-delete" onclick="deleteProduct('${p.id}')">حذف</button>
+                    </div>
+                `;
+                list.appendChild(row);
+            });
+        }
+
+        function editProduct(id) {
+            const prod = products.find(p => p.id === id);
+            if (!prod) return;
+
+            document.getElementById('editProductId').value = prod.id;
+            document.getElementById('prodTitle').value = prod.title;
+            document.getElementById('prodImg').value = prod.img;
+            document.getElementById('adminFormTitle').innerText = 'تعديل المنتج: ' + prod.title;
+
+            const container = document.getElementById('plansInputsContainer');
+            container.innerHTML = '';
+            
+            if (prod.plans) {
+                prod.plans.forEach(plan => {
+                    addPlanInputField(plan.name, plan.duration, plan.price, plan.features);
+                });
+            }
+        }
+
+        function deleteProduct(id) {
+            if (confirm('هل أنت تأكد من رغبتك في حذف هذا المنتج؟ سيختفي لدى جميع الزبائن فوراً.')) {
+                db.ref('products/' + id).remove();
+            }
+        }
+    </script>
+</body>
+</html>
